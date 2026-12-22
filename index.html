@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>עוצמה — ניהול ואחזקת מבנים</title>
+<meta name="description" content="עוצמה — ניהול ואחזקת מבנים. ניהול ועד בית בשקיפות, אחזקה מונעת ומסכי לובי חכמים.">
+<link rel="icon" href="assets/images/otzma-mark.png">
+<style>
+@font-face{font-family:'Heebo';font-style:normal;font-weight:100;font-display:swap;src:url('assets/fonts/heebo-100-hebrew.woff2') format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:100;font-display:swap;src:url('assets/fonts/heebo-100-latin.woff2') format('woff2');}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:300;font-display:swap;src:url('assets/fonts/heebo-300-hebrew.woff2') format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:300;font-display:swap;src:url('assets/fonts/heebo-300-latin.woff2') format('woff2');}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:400;font-display:swap;src:url('assets/fonts/heebo-400-hebrew.woff2') format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:400;font-display:swap;src:url('assets/fonts/heebo-400-latin.woff2') format('woff2');}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:600;font-display:swap;src:url('assets/fonts/heebo-600-hebrew.woff2') format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:600;font-display:swap;src:url('assets/fonts/heebo-600-latin.woff2') format('woff2');}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:800;font-display:swap;src:url('assets/fonts/heebo-800-hebrew.woff2') format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:800;font-display:swap;src:url('assets/fonts/heebo-800-latin.woff2') format('woff2');}
+
+:root{
+  --charcoal:#1B1C1A;
+  --gold:#9D9379;
+  --gold-bright:#C9BC9C;
+  --ivory:#EAE9E4;
+  --dim:rgba(234,233,228,.74);
+  --edge:rgba(234,233,228,.12);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;}
+
+html,body{width:100%;margin:0;padding:0;background-color:#000;-ms-overflow-style:none;scrollbar-width:none;}
+
+body{
+  min-height:900vh;
+  font-family:'Heebo',system-ui,sans-serif;
+  color:var(--ivory);
+  overflow-x:hidden;
+  background:radial-gradient(120% 90% at 20% 10%,#17171a 0%,#000 70%);
+}
+::-webkit-scrollbar{display:none;width:0;}
+
+#webgl{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;outline:none;opacity:0;transition:opacity 1.6s ease;}
+#webgl.ready{opacity:1;}
+
+/* ---------- custom cursor (fine pointers only) ---------- */
+.cursor-inner,.cursor-outer{display:none;}
+@media (pointer:fine){
+  body,*{cursor:none;}
+  .cursor-inner{
+    display:block;position:fixed;top:0;left:0;width:6px;height:6px;
+    border:2px solid var(--ivory);border-radius:50%;
+    transform:translate(-50%,-50%);pointer-events:none;z-index:9999;
+  }
+  .cursor-outer{
+    display:block;position:fixed;top:0;left:0;width:40px;height:40px;
+    border:1.5px solid rgba(157,147,121,.75);border-radius:50%;
+    transform:translate(-50%,-50%);pointer-events:none;z-index:9998;
+    transition:width .3s,height .3s,background .3s,border-color .3s;
+  }
+  body.hovering .cursor-outer{width:64px;height:64px;background:rgba(157,147,121,.12);border-color:rgba(201,188,156,.9);}
+}
+
+/* ---------- overlay shell ---------- */
+.cinematic-container{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  z-index:10;pointer-events:none;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:0 60px 40px 60px;
+}
+
+/* scrim: keeps Hebrew copy readable over the moving shader */
+.cinematic-container::before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(to left,rgba(0,0,0,.62) 0%,rgba(0,0,0,.42) 26%,rgba(0,0,0,0) 62%),
+    linear-gradient(to top,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 38%),
+    linear-gradient(to bottom,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 16%);
+}
+.main-header{
+  display:flex;justify-content:space-between;align-items:center;
+  width:100%;z-index:20;pointer-events:auto;padding:16px 0;
+}
+.brand{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ivory);}
+.brand img{height:36px;width:auto;display:block;filter:drop-shadow(0 0 14px rgba(157,147,121,.25));}
+.brand-txt{display:flex;flex-direction:column;line-height:1.15;}
+.brand-name{font-size:15px;font-weight:600;letter-spacing:7px;}
+.brand-sub{font-size:9px;font-weight:300;letter-spacing:3px;color:var(--gold);}
+.bsd{font-size:9px;letter-spacing:2px;color:rgba(157,147,121,.55);align-self:flex-start;margin-top:4px;}
+
+.header-nav{display:flex;align-items:center;gap:22px;}
+.nav-link{
+  color:var(--ivory);text-decoration:none;font-size:11px;letter-spacing:3px;
+  font-weight:300;transition:color .3s;position:relative;padding-bottom:3px;
+}
+.nav-link::after{
+  content:'';position:absolute;bottom:0;right:0;width:0;height:1px;
+  background:var(--gold-bright);transition:width .4s cubic-bezier(.16,1,.3,1);
+}
+.nav-link:hover{color:var(--gold-bright);}
+.nav-link:hover::after,.nav-link.current::after{width:100%;}
+.nav-link.current{color:var(--gold-bright);}
+.nav-dot{width:3px;height:3px;background:rgba(234,233,228,.2);border-radius:50%;}
+
+.contact-btn{
+  display:inline-flex;align-items:center;gap:9px;padding:11px 26px;
+  background:var(--ivory);color:#111;text-decoration:none;
+  font-size:11px;letter-spacing:1px;font-weight:600;border-radius:22px;
+  transition:transform .3s,background .3s;
+}
+.btn-circle{display:inline-block;width:6px;height:6px;border:1px solid #111;border-radius:50%;}
+.contact-btn:hover{transform:scale(1.05);background:var(--gold-bright);}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;bottom:12%;pointer-events:none;}
+
+#slide-1{right:0;width:100%;}
+#slide-1 .slide-title,#slide-1 .eyebrow{margin-right:60px;}
+#slide-2 .eyebrow{margin-right:calc(25vw + 40px);}
+#slide-1 .desc-row{position:relative;display:flex;width:100%;}
+#slide-1 .col-1{margin-right:60px;width:calc(25vw - 60px);max-width:calc(25vw - 60px);}
+#slide-1 .col-2{position:absolute;right:calc(25vw + 40px);width:calc(25vw - 60px);max-width:calc(25vw - 60px);}
+
+#slide-2{right:0;width:100%;}
+#slide-2 .slide-title{margin-right:calc(25vw + 40px);}
+#slide-2 .slide-desc{margin-right:calc(50vw + 20px);width:calc(25vw - 60px);max-width:calc(25vw - 60px);}
+
+#slide-3{right:60px;width:calc(42vw);max-width:620px;}
+#slide-4{right:calc(25vw + 40px);width:calc(45vw);max-width:580px;}
+#slide-5{right:60px;width:calc(46vw);max-width:640px;}
+
+.slide-title{
+  font-weight:100;
+  font-size:clamp(42px,7.4vw,112px);
+  line-height:1.02;letter-spacing:-1px;
+  margin-bottom:22px;color:#FFFCF6;
+}
+.slide-desc{
+  font-size:16px;line-height:1.85;font-weight:300;color:var(--dim);letter-spacing:.2px;
+  opacity:0;transform:translateY(30px);
+  transition:opacity .8s cubic-bezier(.25,1,.5,1),transform .8s cubic-bezier(.25,1,.5,1);
+  transition-delay:.4s;
+}
+.slide.active .slide-desc{opacity:1;transform:translateY(0);}
+
+.slide-title .char{
+  display:inline-block;opacity:0;transform:translateY(50px);filter:blur(12px);
+  transition:opacity .8s cubic-bezier(.25,1,.5,1),transform .8s cubic-bezier(.25,1,.5,1),filter .8s cubic-bezier(.25,1,.5,1);
+}
+.slide.active .slide-title .char{opacity:1;transform:translateY(0);filter:blur(0);}
+.slide.active{pointer-events:auto;}
+
+.eyebrow{
+  font-size:10px;letter-spacing:5px;font-weight:600;color:var(--gold);
+  margin-bottom:18px;opacity:0;transform:translateY(14px);
+  transition:opacity .7s ease,transform .7s ease;
+}
+.slide.active .eyebrow{opacity:1;transform:translateY(0);}
+
+/* service grid on slide 3 */
+.svc{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px 26px;margin-top:26px;
+  opacity:0;transform:translateY(22px);
+  transition:opacity .9s cubic-bezier(.25,1,.5,1),transform .9s cubic-bezier(.25,1,.5,1);
+  transition-delay:.62s;
+}
+.slide.active .svc{opacity:1;transform:translateY(0);}
+.svc span{
+  font-size:13px;font-weight:300;color:var(--ivory);letter-spacing:.4px;
+  padding-right:14px;position:relative;white-space:nowrap;
+}
+.svc span::before{
+  content:'';position:absolute;right:0;top:50%;width:5px;height:5px;margin-top:-2.5px;
+  background:var(--gold);transform:rotate(45deg);
+}
+
+/* link + contact rows */
+.link-row{
+  margin-top:28px;opacity:0;transform:translateY(20px);
+  transition:opacity .9s ease,transform .9s ease;transition-delay:.62s;
+}
+.slide.active .link-row{opacity:1;transform:translateY(0);}
+.ghost-link{
+  display:inline-flex;align-items:center;gap:10px;text-decoration:none;
+  color:var(--ivory);font-size:12px;letter-spacing:2px;font-weight:400;
+  border:1px solid var(--edge);border-radius:24px;padding:11px 22px;
+  transition:border-color .35s,background .35s,color .35s;
+}
+.ghost-link:hover{border-color:var(--gold-bright);background:rgba(157,147,121,.1);color:var(--gold-bright);}
+.ghost-link .dot{width:5px;height:5px;border-radius:50%;background:var(--gold);}
+
+.contact-grid{
+  display:flex;flex-wrap:wrap;gap:30px 52px;margin-top:30px;
+  opacity:0;transform:translateY(22px);
+  transition:opacity .9s ease,transform .9s ease;transition-delay:.6s;
+}
+.slide.active .contact-grid{opacity:1;transform:translateY(0);}
+.contact-item{display:flex;flex-direction:column;gap:6px;}
+.contact-item .k{font-size:9px;letter-spacing:4px;color:var(--gold);font-weight:600;}
+.contact-item .v{font-size:19px;font-weight:300;color:var(--ivory);text-decoration:none;letter-spacing:.5px;}
+a.contact-item .v{transition:color .3s;}
+a.contact-item:hover .v{color:var(--gold-bright);}
+.tbd{color:rgba(234,233,228,.38);font-style:normal;}
+.sig{
+  margin-top:34px;display:flex;align-items:center;gap:18px;
+  opacity:0;transition:opacity 1s ease .8s;
+}
+.slide.active .sig{opacity:1;}
+.sig img{height:92px;width:auto;opacity:.95;}
+.sig .slogan{font-size:13px;font-weight:300;letter-spacing:3px;color:var(--gold);}
+
+/* ---------- editorial image masks ---------- */
+.img-mask{
+  position:fixed;overflow:hidden;z-index:2;pointer-events:none;
+  clip-path:inset(0 0 100% 0);opacity:0;
+  transition:clip-path 1.8s cubic-bezier(.16,1,.3,1),opacity .8s ease;
+  border:1px solid rgba(157,147,121,.22);
+}
+.img-mask img{width:100%;height:100%;object-fit:cover;transform:scale(1.15);transition:transform 1.8s cubic-bezier(.16,1,.3,1);}
+.img-mask.active{clip-path:inset(0 0 0 0);opacity:1;}
+.img-mask.active img{transform:scale(1);}
+.img-mask .cap{
+  position:absolute;bottom:0;right:0;left:0;padding:10px 14px;
+  background:linear-gradient(to top,rgba(10,10,10,.9),transparent);
+  font-size:10px;letter-spacing:2px;color:var(--dim);
+}
+#img-2{top:92px;right:60px;width:calc(25vw - 60px);aspect-ratio:1/1;}
+#img-4{top:88px;right:60px;width:32vw;max-width:470px;aspect-ratio:16/10;}
+
+/* ---------- grid overlay ---------- */
+.grid-horizontal-line{position:fixed;top:70px;left:0;right:0;width:100%;height:1px;background:rgba(234,233,228,.1);z-index:5;pointer-events:none;}
+.grid-lines{position:fixed;top:0;left:40px;right:40px;width:calc(100% - 80px);height:100vh;display:flex;justify-content:space-between;z-index:5;pointer-events:none;}
+.grid-line{position:relative;width:1px;height:100%;background:rgba(234,233,228,.1);}
+.grid-line:nth-child(3){margin-top:70px;height:calc(100vh - 70px);}
+.grid-dot{position:absolute;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:rgba(157,147,121,.45);box-shadow:0 0 6px rgba(157,147,121,.3);}
+.story-dashes{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:12px;}
+.story-dash{width:2px;height:38px;background:rgba(234,233,228,.14);border-radius:2px;overflow:hidden;}
+.story-dash-fill{width:100%;height:0%;background:var(--gold-bright);border-radius:2px;}
+
+/* ---------- scroll hint ---------- */
+.scroll-hint{
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%);
+  z-index:11;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:10px;
+  font-size:9px;letter-spacing:5px;color:rgba(234,233,228,.5);
+  transition:opacity .6s ease;
+}
+.scroll-hint .bar{width:1px;height:46px;background:linear-gradient(to bottom,rgba(157,147,121,.75),transparent);}
+.scroll-hint.hidden{opacity:0;}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .cinematic-container{padding:0 28px 28px 28px;}
+  .grid-lines{left:20px;right:20px;width:calc(100% - 40px);}
+  .grid-line:nth-child(2),.grid-line:nth-child(4){display:none;}
+  .slide{bottom:9%;}
+  #slide-1 .slide-title{margin-right:28px;}
+  #slide-1 .col-1{margin-right:28px;width:calc(50vw - 44px);max-width:calc(50vw - 44px);}
+  #slide-1 .col-2{display:none;}
+  #slide-2 .slide-title{margin-right:28px;}
+  #slide-2 .slide-desc{margin-right:28px;width:calc(55vw);max-width:none;}
+  #slide-3,#slide-4,#slide-5{right:28px;width:calc(100% - 56px);max-width:560px;}
+  #img-2,#img-4{right:28px;width:30vw;max-width:260px;aspect-ratio:1/1;}
+  .svc{grid-template-columns:repeat(2,1fr);}
+}
+@media (max-width:720px){
+  .cinematic-container{padding:0 20px 20px 20px;}
+  .header-nav{display:none;}
+  .brand img{height:28px;}
+  .brand-name{font-size:13px;letter-spacing:5px;}
+  .contact-btn{padding:9px 18px;font-size:10px;}
+  .slide{bottom:7%;right:20px !important;width:calc(100% - 40px) !important;max-width:none !important;}
+  #slide-1 .slide-title,#slide-2 .slide-title{margin-right:0;}
+  #slide-1 .col-1{margin-right:0;width:100%;max-width:none;}
+  #slide-2 .slide-desc{margin-right:0;width:100%;}
+  .slide-title{font-size:clamp(38px,12vw,60px);}
+  .slide-desc{font-size:14px;line-height:1.75;}
+  #img-2,#img-4{top:84px;right:20px;width:46vw;max-width:220px;}
+  .svc{grid-template-columns:repeat(2,1fr);gap:8px 14px;}
+  .svc span{font-size:12px;}
+  .sig img{height:68px;}
+  .contact-grid{gap:18px 30px;}
+  .contact-item .v{font-size:17px;}
+  .scroll-hint{display:none;}
+}
+@media (prefers-reduced-motion:reduce){
+  .slide-title .char{filter:none;transition-duration:.3s;}
+}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<div class="cursor-inner"></div>
+<div class="cursor-outer"></div>
+
+<div class="cinematic-container">
+
+  <div class="main-header">
+    <a href="#slide-1" class="brand nav-link-home">
+      <img src="assets/images/otzma-mark.png" alt="סמל עוצמה">
+      <span class="brand-txt">
+        <span class="brand-name">עוצמה</span>
+        <span class="brand-sub">ניהול ואחזקת מבנים</span>
+      </span>
+      <span class="bsd">בס״ד</span>
+    </a>
+
+    <nav class="header-nav">
+      <a href="#slide-1" class="nav-link">הבית</a>
+      <span class="nav-dot"></span>
+      <a href="#slide-2" class="nav-link">ניהול</a>
+      <span class="nav-dot"></span>
+      <a href="#slide-3" class="nav-link">אחזקה</a>
+      <span class="nav-dot"></span>
+      <a href="#slide-4" class="nav-link">טכנולוגיה</a>
+      <span class="nav-dot"></span>
+      <a href="#slide-5" class="nav-link">קשר</a>
+    </nav>
+
+    <div class="header-actions">
+      <a href="#slide-5" class="contact-btn" data-goto="4">דברו איתנו <span class="btn-circle"></span></a>
+    </div>
+  </div>
+
+  <!-- 1 -->
+  <div class="slide" id="slide-1">
+    <div class="eyebrow">ניהול ואחזקת מבנים</div>
+    <h2 class="slide-title">דרכינו היא <br>עוצמתנו</h2>
+    <div class="desc-row">
+      <p class="slide-desc col-1">אנחנו מחזיקים בניינים שלמים על הרגליים — ועד בית, אחזקה, ניקיון ותשתיות — כדי שהדיירים ייהנו מהבית ולא יתעסקו בתקלות.</p>
+      <p class="slide-desc col-2">אותו סטנדרט בכל בניין, מהיום הראשון של האכלוס ולאורך כל חיי המבנה. בניין מתוחזק נשאר צעיר הרבה יותר זמן.</p>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="slide" id="slide-2">
+    <div class="eyebrow">ניהול ועד בית</div>
+    <h2 class="slide-title">ניהול <br>בגובה העיניים</h2>
+    <p class="slide-desc">גבייה מסודרת, ספקים שנבדקו, תקציב שנתי שאפשר באמת לקרוא, ואיש קשר אחד שעונה. הדייר יודע תמיד על מה שילם ומה קורה בבניין — בלי ועדות, בלי הפתעות ובלי קבוצות וואטסאפ שאף אחד לא מנהל.</p>
+  </div>
+
+  <!-- 3 -->
+  <div class="slide" id="slide-3">
+    <div class="eyebrow">אחזקה מונעת</div>
+    <h2 class="slide-title">אחזקה <br>שלא מרגישים</h2>
+    <p class="slide-desc">מעליות, חשמל, אינסטלציה, גינון וניקיון — בביקורות קבועות ולא בקריאות חירום. זה ההבדל בין בניין שנראה חדש אחרי עשר שנים לבניין שמזדקן בשתיים.</p>
+    <div class="svc">
+      <span>מעליות ומערכות</span>
+      <span>חשמל ותאורה</span>
+      <span>אינסטלציה ומים</span>
+      <span>ניקיון שוטף</span>
+      <span>גינון והשקיה</span>
+      <span>בטיחות וביטחון</span>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="slide" id="slide-4">
+    <div class="eyebrow">מסכי לובי</div>
+    <h2 class="slide-title">הלובי <br>מדבר</h2>
+    <p class="slide-desc">הודעות ועד הבית, זמני כניסת שבת, מזג האוויר וחדשות — על מסך אחד בלובי שמתעדכן לבד, מעוצב במותג של הבניין. הדיירים רואים את מה שחשוב בלי שאף אחד יצטרך להדביק פתק על הקיר.</p>
+    <div class="link-row">
+      <a href="https://lobby.otzma.pro" target="_blank" rel="noopener" class="ghost-link"><span class="dot"></span> לצפייה במסך חי</a>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="slide" id="slide-5">
+    <div class="eyebrow">צרו קשר</div>
+    <h2 class="slide-title">נדבר</h2>
+    <p class="slide-desc">מחפשים חברת ניהול לבניין חדש, או מחליפים חברה קיימת? נשמח לבוא, לראות את הבניין ולתת הצעה מסודרת.</p>
+    <div class="contact-grid">
+      <!-- TODO: להחליף בפרטים האמיתיים של הלקוח לפני עלייה לאוויר -->
+      <div class="contact-item"><span class="k">טלפון</span><span class="v tbd">להשלמה</span></div>
+      <div class="contact-item"><span class="k">דוא״ל</span><span class="v tbd">להשלמה</span></div>
+      <div class="contact-item"><span class="k">אזור פעילות</span><span class="v tbd">להשלמה</span></div>
+    </div>
+    <div class="sig">
+      <img src="assets/images/otzma-logo-dark.png" alt="עוצמה — ניהול ואחזקת מבנים">
+      <span class="slogan">דרכינו היא עוצמתנו</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="img-mask" id="img-2">
+  <img src="assets/images/lobby-bg-tower.jpg" alt="חזית בניין מגורים באור שעת זהב">
+</div>
+<div class="img-mask" id="img-4">
+  <img src="assets/images/screen-notices.jpg" alt="מסך הלובי של עוצמה">
+  <span class="cap">מסך לובי · עוצמה</span>
+</div>
+
+<div class="grid-horizontal-line"></div>
+<div class="grid-lines">
+  <div class="grid-line"><div class="grid-dot top"></div><div class="grid-dot bottom"></div></div>
+  <div class="grid-line"><div class="grid-dot top"></div><div class="grid-dot bottom"></div></div>
+  <div class="grid-line"><div class="grid-dot top"></div><div class="grid-dot bottom"></div></div>
+  <div class="grid-line"><div class="grid-dot top"></div><div class="grid-dot bottom"></div></div>
+  <div class="grid-line story-progress-container">
+    <div class="grid-dot top"></div>
+    <div class="grid-dot bottom"></div>
+    <div class="story-dashes">
+      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-1"></div></div>
+      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-2"></div></div>
+      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-3"></div></div>
+      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-4"></div></div>
+      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-5"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="scroll-hint" id="scroll-hint"><span>גלול</span><span class="bar"></span></div>
+
+<canvas id="webgl"></canvas>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ------------------------------------------------------------------
+   סמל עוצמה — מתואר מתוך otzma-mark.png (skimage contour trace).
+   שלוש צורות: מגדל מרכזי + שני ווים חיצוניים. y=0 בבסיס, גובה 2 יח'.
+------------------------------------------------------------------- */
+const MARK_SHAPES = [{"outer":[[-0.0012,0.0036],[-0.0217,0.3595],[-0.0338,0.8516],[-0.0314,1.3172],[-0.0133,1.8396],[-0.1665,1.7539],[-0.152,1.339],[-0.1423,0.8492],[-0.1399,0.1134],[-0.1496,0.0917],[-0.1677,0.0784],[-0.1966,0.0784],[-0.4475,0.2063],[-0.4608,0.2195],[-0.4656,0.2316],[-0.4656,0.3233],[-0.4511,0.9843],[-0.427,1.5127],[-0.4222,1.5054],[-0.4198,1.4644],[-0.4005,1.0398],[-0.3836,0.2654],[-0.228,0.1894],[-0.2195,1.0929],[-0.1978,1.766],[-0.187,1.7768],[-0.0121,1.8528],[-0.0531,1.877],[-0.0097,1.8625],[-0.0012,1.9988],[0.0072,1.8625],[0.0398,1.8758],[0.0458,1.8745],[0.0097,1.8528],[0.1677,1.7841],[0.187,1.7744],[0.1954,1.7636],[0.2171,1.0663],[0.2232,0.187],[0.3812,0.2654],[0.3981,1.0519],[0.421,1.5139],[0.4246,1.5054],[0.4487,0.9723],[0.4632,0.2871],[0.4632,0.234],[0.456,0.2171],[0.4451,0.2063],[0.1942,0.0784],[0.1653,0.0784],[0.1448,0.0941],[0.1375,0.111],[0.1399,0.883],[0.1496,1.3559],[0.1641,1.7539],[0.0109,1.8396],[0.0265,1.4065],[0.0314,0.9047],[0.0217,0.4367],[-0.0012,0.0036]],"holes":[]},{"outer":[[-0.6671,0.3631],[-0.6876,0.5452],[-0.7021,0.7793],[-0.7093,1.0133],[-0.7093,1.2087],[-0.8733,1.1315],[-0.8854,0.8468],[-0.9083,0.6068],[-0.9288,0.801],[-0.9457,1.1194],[-0.9457,1.1653],[-0.9324,1.1858],[-0.6719,1.3209],[-0.6429,1.3136],[-0.6297,1.3004],[-0.6248,1.2883],[-0.6248,0.9819],[-0.6321,0.7648],[-0.6514,0.4825],[-0.6671,0.3631]],"holes":[]},{"outer":[[0.6647,0.3631],[0.649,0.4777],[0.6321,0.7093],[0.62,1.1339],[0.6224,1.2907],[0.6405,1.3136],[0.6574,1.3209],[0.684,1.316],[0.9228,1.1906],[0.9361,1.1797],[0.9433,1.1628],[0.9288,0.8396],[0.9059,0.6068],[0.883,0.8396],[0.8709,1.1267],[0.8649,1.1351],[0.7069,1.2087],[0.7069,1.0398],[0.6972,0.7382],[0.6803,0.4946],[0.6647,0.3631]],"holes":[]}];
+
+const canvas = document.querySelector('#webgl');
+let scene, camera, renderer, monument, modelPivot;
+const clock = new THREE.Clock();
+let currentScroll = 0;
+let firstFrame = true;
+
+let mouseX = 0, mouseY = 0, targetMouseX = 0, targetMouseY = 0;
+let cursorX = window.innerWidth / 2, cursorY = window.innerHeight / 2;
+let outerCursorX = cursorX, outerCursorY = cursorY;
+
+let sparkParticles;
+const isSmall = window.innerWidth < 760;
+const sparkCount = isSmall ? 220 : 450;
+const sparkData = [];
+
+const shaderUniforms = {
+  uTime: { value: 0 },
+  uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+  uMouse: { value: new THREE.Vector2(0, 0) },
+  uScroll: { value: 0 }
+};
+
+const sizes = { width: window.innerWidth, height: window.innerHeight };
+const SLIDES = 5;
+
+/* ---------------- background: liquid-gold topography ---------------- */
+function createBackgroundShader() {
+  const vertexShader = `
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
+  `;
+  const fragmentShader = `
+    varying vec2 vUv;
+    uniform float uTime;
+    uniform vec2 uResolution;
+    uniform vec2 uMouse;
+    uniform float uScroll;
+
+    void main(){
+      vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / uResolution.y;
+      float aspect = uResolution.x / uResolution.y;
+
+      float time = uTime * 0.08;
+      float scroll = uScroll;
+
+      float angle1 = 0.6, angle2 = -0.7, angle3 = 1.2;
+      float freq1 = 2.4, freq2 = 3.2, freq3 = 4.0;
+
+      vec2 warpedUv = uv;
+      float scrollDeform = scroll * 5.0;
+
+      warpedUv.x += sin(uv.y * 2.5 + time * 0.2 + scrollDeform) * 0.35;
+      warpedUv.y += cos(uv.x * 2.5 - time * 0.15 - scrollDeform * 0.8) * 0.35;
+      warpedUv.x += sin(uv.y * 1.2 - time * 0.1 - scrollDeform * 1.5) * 0.25;
+      warpedUv.y += cos(uv.x * 1.2 + time * 0.18 + scrollDeform * 1.2) * 0.25;
+
+      warpedUv += vec2(scroll * 0.04, -scroll * 0.02) + vec2(uMouse.x * aspect * 0.05, uMouse.y * 0.05);
+
+      vec2 dir1 = vec2(cos(angle1), sin(angle1));
+      vec2 dir2 = vec2(cos(angle2), sin(angle2));
+      vec2 dir3 = vec2(cos(angle3), sin(angle3));
+
+      float w1 = sin(dot(warpedUv, dir1) * freq1 + time * 1.0);
+      float w2 = cos(dot(warpedUv, dir2) * freq2 - time * 1.4 + w1 * 0.4);
+      float w3 = sin(dot(warpedUv, dir3) * freq3 + time * 1.8 + w2 * 0.5);
+
+      float waveField = w1 * 0.50 + w2 * 0.35 + w3 * 0.15;
+
+      float wideSheen = pow(max(0.0, 1.0 - abs(waveField - 0.1)), 2.5);
+      float crispSpecular = pow(max(0.0, 1.0 - abs(waveField - 0.15)), 8.0);
+      float crest = wideSheen * 0.5 + crispSpecular * 0.9;
+
+      // למעלה: ברונזה-שמפניה של המותג. למטה: פחם-פלדה של לילה.
+      vec3 c0_shadow = vec3(0.0030, 0.0026, 0.0020);
+      vec3 c0_wave1  = vec3(0.082, 0.068, 0.042);
+      vec3 c0_wave2  = vec3(0.044, 0.035, 0.021);
+      vec3 c0_crest  = vec3(0.37, 0.31, 0.20);
+
+      vec3 c1_shadow = vec3(0.0020, 0.0024, 0.0028);
+      vec3 c1_wave1  = vec3(0.026, 0.032, 0.040);
+      vec3 c1_wave2  = vec3(0.013, 0.017, 0.023);
+      vec3 c1_crest  = vec3(0.25, 0.29, 0.35);
+
+      float t = smoothstep(0.0, 1.0, scroll);
+      vec3 colShadow = mix(c0_shadow, c1_shadow, t);
+      vec3 colWave1  = mix(c0_wave1,  c1_wave1,  t);
+      vec3 colWave2  = mix(c0_wave2,  c1_wave2,  t);
+      vec3 colCrest  = mix(c0_crest,  c1_crest,  t);
+
+      vec3 color = colShadow;
+      color = mix(color, colWave2, smoothstep(-0.6, 0.2, waveField));
+      color = mix(color, colWave1, smoothstep(0.0, 0.8, waveField));
+      color += colCrest * crest * 1.15;
+
+      color *= 1.0 - dot(uv, uv) * 0.12;
+      gl_FragColor = vec4(color, 1.0);
+    }
+  `;
+
+  const bgMaterial = new THREE.ShaderMaterial({
+    vertexShader, fragmentShader, uniforms: shaderUniforms,
+    depthWrite: false, depthTest: false
+  });
+  const bgMesh = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), bgMaterial);
+  bgMesh.position.set(0, 0, -8);
+  bgMesh.renderOrder = -10;
+  camera.add(bgMesh);
+}
+
+/* ---------------- studio environment (metal needs reflections) ---------------- */
+function createEnvironment() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0.00, '#2a2620');
+  g.addColorStop(0.45, '#111112');
+  g.addColorStop(0.55, '#08080a');
+  g.addColorStop(1.00, '#030303');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // key reflection — warm
+  let b = ctx.createRadialGradient(330, 54, 0, 330, 54, 110);
+  b.addColorStop(0, 'rgba(255,240,214,1)');
+  b.addColorStop(0.35, 'rgba(226,196,146,.55)');
+  b.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = b; ctx.fillRect(0, 0, 512, 256);
+
+  // rim reflection — cool
+  b = ctx.createRadialGradient(96, 96, 0, 96, 96, 90);
+  b.addColorStop(0, 'rgba(188,208,224,.75)');
+  b.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = b; ctx.fillRect(0, 0, 512, 256);
+
+  // faint horizon streak keeps the long tower edges alive while orbiting
+  b = ctx.createLinearGradient(0, 120, 0, 140);
+  b.addColorStop(0, 'rgba(0,0,0,0)');
+  b.addColorStop(0.5, 'rgba(157,147,121,.42)');
+  b.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = b; ctx.fillRect(0, 0, 512, 256);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromEquirectangular(tex).texture;
+  tex.dispose();
+  pmrem.dispose();
+}
+
+/* ---------------- the monument: their mark, extruded ---------------- */
+function buildMonument() {
+  const shapes = MARK_SHAPES.map(s => {
+    const shape = new THREE.Shape(s.outer.map(p => new THREE.Vector2(p[0], p[1])));
+    s.holes.forEach(h => shape.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1])))));
+    return shape;
+  });
+
+  const geometry = new THREE.ExtrudeGeometry(shapes, {
+    depth: 0.17, bevelEnabled: true,
+    bevelThickness: 0.014, bevelSize: 0.011, bevelOffset: 0, bevelSegments: 2,
+    curveSegments: 3
+  });
+  geometry.translate(0, 0, -0.085);
+  geometry.computeVertexNormals();
+
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xB3A687, metalness: 0.82, roughness: 0.28, envMapIntensity: 2.3
+  });
+
+  monument = new THREE.Group();
+  const front = new THREE.Mesh(geometry, material);
+  // עותק שני ב-90° — כך הסמל נקרא כפסל מכל זווית ולא נעלם כשהמצלמה עוברת בצד
+  const cross = new THREE.Mesh(geometry, material);
+  cross.rotation.y = Math.PI / 2;
+  cross.scale.setScalar(0.8);
+  [front, cross].forEach(m => { m.castShadow = true; m.receiveShadow = true; monument.add(m); });
+
+  modelPivot = new THREE.Group();
+  scene.add(modelPivot);
+  modelPivot.add(monument);
+
+  const box0 = new THREE.Box3().setFromObject(monument);
+  const size0 = box0.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size0.x, size0.y, size0.z);
+  monument.scale.setScalar(2.3 / (maxDim > 0.0001 ? maxDim : 1));
+  monument.updateMatrixWorld(true);
+
+  const center = new THREE.Box3().setFromObject(monument).getCenter(new THREE.Vector3());
+  monument.position.sub(center);
+  modelPivot.position.y = -0.05;
+}
+
+/* ---------------- sparks ---------------- */
+function createSparkTexture() {
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 16;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(8, 8, 0, 8, 8, 8);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.25, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.6, 'rgba(255,255,255,0.3)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 16, 16);
+  return new THREE.CanvasTexture(c);
+}
+
+function createSparks() {
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(sparkCount * 3);
+  const colors = new Float32Array(sparkCount * 3);
+
+  for (let i = 0; i < sparkCount; i++) {
+    positions[i * 3]     = (Math.random() - 0.5) * 6.5;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 5.0 - 0.5;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 6.5;
+
+    if (Math.random() < 0.65) {           // זהב שמפניה של המותג
+      colors[i * 3]     = 0.80 + Math.random() * 0.15;
+      colors[i * 3 + 1] = 0.66 + Math.random() * 0.12;
+      colors[i * 3 + 2] = 0.40 + Math.random() * 0.10;
+    } else {                               // שנהב קריר
+      colors[i * 3]     = 0.80 + Math.random() * 0.12;
+      colors[i * 3 + 1] = 0.84 + Math.random() * 0.10;
+      colors[i * 3 + 2] = 0.92 + Math.random() * 0.08;
+    }
+
+    sparkData.push({
+      speedX: (Math.random() - 0.5) * 0.4,
+      speedY: 0.15 + Math.random() * 0.3,
+      speedZ: (Math.random() - 0.5) * 0.4,
+      swaySpeed: 0.5 + Math.random() * 1.5,
+      swayRadius: 0.05 + Math.random() * 0.15,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  sparkParticles = new THREE.Points(geometry, new THREE.PointsMaterial({
+    size: 0.025, vertexColors: true, transparent: true, opacity: 0.8,
+    blending: THREE.AdditiveBlending, depthWrite: false, map: createSparkTexture()
+  }));
+  scene.add(sparkParticles);
+}
+
+/* ---------------- scene ---------------- */
+function initScene() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color('#000000');
+  scene.fog = new THREE.FogExp2('#000000', 0.01);
+
+  camera = new THREE.PerspectiveCamera(50, sizes.width / sizes.height, 0.1, 100);
+  camera.position.set(0, 0.2, 3.0);
+  scene.add(camera);
+
+  createBackgroundShader();
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setSize(sizes.width, sizes.height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmall ? 1.5 : 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.75;
+
+  createEnvironment();
+
+  scene.add(new THREE.AmbientLight('#f7ead2', 0.3));
+
+  const keyLight = new THREE.SpotLight('#fff4e2', 16.0);
+  keyLight.position.set(4, 6, 3);
+  keyLight.angle = Math.PI / 4;
+  keyLight.penumbra = 0.9;
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.width = 1024;
+  keyLight.shadow.mapSize.height = 1024;
+  keyLight.shadow.camera.near = 1.0;
+  keyLight.shadow.camera.far = 15;
+  keyLight.shadow.bias = -0.001;
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight('#cfdbe8', 7.0);
+  rimLight.position.set(-5, 3, -4);
+  scene.add(rimLight);
+
+  const fillLight = new THREE.DirectionalLight('#f3e3c6', 1.1);
+  fillLight.position.set(-2, -4, 2);
+  scene.add(fillLight);
+
+  buildMonument();
+  createSparks();
+
+  canvas.classList.add('ready');
+}
+
+function onWindowResize() {
+  sizes.width = window.innerWidth;
+  sizes.height = window.innerHeight;
+  if (!renderer) return;
+  camera.aspect = sizes.width / sizes.height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(sizes.width, sizes.height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 760 ? 1.5 : 2));
+  shaderUniforms.uResolution.value.set(sizes.width, sizes.height);
+}
+
+/* ---------------- overlay logic ---------------- */
+function splitTitlesIntoChars() {
+  document.querySelectorAll('.slide-title').forEach(title => {
+    let newHTML = '', delay = 0;
+    title.innerHTML.split(/(<br\s*\/?>)/i).forEach(part => {
+      if (part.toLowerCase().startsWith('<br')) { newHTML += part; return; }
+      for (let i = 0; i < part.length; i++) {
+        if (part[i] === ' ') { newHTML += ' '; }
+        else { newHTML += `<span class="char" style="transition-delay:${(delay * 0.035).toFixed(3)}s">${part[i]}</span>`; delay++; }
+      }
+    });
+    title.innerHTML = newHTML;
+  });
+}
+
+// [start, end] לכל סליד, על סקרול 0..1
+const RANGES = [[-0.10, 0.10], [0.21, 0.34], [0.43, 0.56], [0.65, 0.78], [0.87, 1.05]];
+const NAV_TARGETS = [0.0, 0.27, 0.49, 0.71, 0.97];
+
+function updateSlides(scroll) {
+  for (let i = 1; i <= SLIDES; i++) {
+    const fill = document.getElementById(`dash-fill-${i}`);
+    if (fill) {
+      const start = (i - 1) / SLIDES, end = i / SLIDES;
+      const p = Math.max(0, Math.min(1, (scroll - start) / (end - start)));
+      fill.style.height = `${p * 100}%`;
+    }
+    const slide = document.getElementById(`slide-${i}`);
+    const active = scroll >= RANGES[i - 1][0] && scroll <= RANGES[i - 1][1];
+    if (slide) slide.classList.toggle('active', active);
+    const img = document.getElementById(`img-${i}`);
+    if (img) img.classList.toggle('active', active);
+    const nav = document.querySelectorAll('.nav-link')[i - 1];
+    if (nav) nav.classList.toggle('current', active);
+  }
+  const hint = document.getElementById('scroll-hint');
+  if (hint) hint.classList.toggle('hidden', scroll > 0.015);
+}
+
+function updateGridDots(scroll) {
+  document.querySelectorAll('.grid-dot').forEach((dot, i) => {
+    const startY = (i * 17) % 80 + 10;
+    let speed = 90 + (i * 55) % 180;
+    if (i % 2 === 0) speed = -speed;
+    let y = startY + scroll * speed;
+    y = ((y % 100) + 100) % 100;
+    dot.style.top = `${y}%`;
+  });
+}
+
+function setupNavigation() {
+  const go = (index) => {
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo({ top: maxScroll * NAV_TARGETS[index], behavior: 'smooth' });
+  };
+  document.querySelectorAll('.nav-link').forEach((link, index) => {
+    link.addEventListener('click', e => { e.preventDefault(); go(index); });
+  });
+  document.querySelector('.contact-btn').addEventListener('click', e => { e.preventDefault(); go(SLIDES - 1); });
+  document.querySelector('.brand').addEventListener('click', e => { e.preventDefault(); go(0); });
+
+  document.querySelectorAll('a, .contact-btn').forEach(el => {
+    el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+    el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+  });
+}
+
+window.addEventListener('mousemove', (event) => {
+  cursorX = event.clientX; cursorY = event.clientY;
+  const inner = document.querySelector('.cursor-inner');
+  if (inner) { inner.style.left = `${cursorX}px`; inner.style.top = `${cursorY}px`; }
+  targetMouseX = (event.clientX / window.innerWidth) * 2 - 1;
+  targetMouseY = (event.clientY / window.innerHeight) * 2 - 1;
+});
+window.addEventListener('resize', onWindowResize);
+
+/* ---------------- loop ---------------- */
+function animate() {
+  requestAnimationFrame(animate);
+  const deltaTime = Math.min(clock.getDelta(), 0.05);
+
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  const scrollTop = window.scrollY !== undefined ? window.scrollY : document.documentElement.scrollTop;
+  const targetScroll = maxScroll > 0 ? scrollTop / maxScroll : 0;
+
+  currentScroll += (targetScroll - currentScroll) * 0.025;
+  mouseX += (targetMouseX - mouseX) * 0.05;
+  mouseY += (targetMouseY - mouseY) * 0.05;
+
+  outerCursorX += (cursorX - outerCursorX) * 0.2;
+  outerCursorY += (cursorY - outerCursorY) * 0.2;
+  const outer = document.querySelector('.cursor-outer');
+  if (outer) { outer.style.left = `${outerCursorX}px`; outer.style.top = `${outerCursorY}px`; }
+
+  if (modelPivot) {
+    modelPivot.rotation.y = mouseX * 0.25;
+    modelPivot.rotation.x = mouseY * 0.15;
+  }
+
+  if (sparkParticles) {
+    const positions = sparkParticles.geometry.attributes.position.array;
+    const time = clock.getElapsedTime();
+    const scrollVelocity = Math.abs(targetScroll - currentScroll);
+    const speedMultiplier = 1.0 + scrollVelocity * 9.0;
+    const turbulence = scrollVelocity * 0.8;
+
+    for (let i = 0; i < sparkCount; i++) {
+      const idx = i * 3, data = sparkData[i];
+      positions[idx]     += data.speedX * deltaTime * speedMultiplier;
+      positions[idx + 1] += data.speedY * deltaTime * speedMultiplier;
+      positions[idx + 2] += data.speedZ * deltaTime * speedMultiplier;
+
+      const sway = data.swayRadius * (1.0 + turbulence * 4.0);
+      positions[idx]     += Math.sin(time * data.swaySpeed + data.phase) * sway * deltaTime;
+      positions[idx + 2] += Math.cos(time * data.swaySpeed + data.phase) * sway * deltaTime;
+
+      if (positions[idx + 1] > 3.0 || Math.abs(positions[idx]) > 3.5 || Math.abs(positions[idx + 2]) > 3.5) {
+        positions[idx + 1] = -2.5;
+        positions[idx]     = (Math.random() - 0.5) * 3.0;
+        positions[idx + 2] = (Math.random() - 0.5) * 3.0;
+      }
+    }
+    sparkParticles.geometry.attributes.position.needsUpdate = true;
+  }
+
+  if (renderer) {
+    const phi = currentScroll * Math.PI * 2.0;
+    const y = 0.35 + Math.sin(currentScroll * Math.PI) * 0.8;
+    // במסך צר (פורטרט) שדה הראייה האופקי קטן, ולכן מתרחקים כדי שהפסל ייכנס בכלל
+    const portraitPull = Math.min(2.2, Math.max(1, 0.72 / camera.aspect));
+    const radius = (4.4 + Math.sin(currentScroll * Math.PI) * 0.9) * portraitPull;
+
+    // RTL: הטקסט יושב בימין, ולכן הפסל נדחף שמאלה — לאורך ציר הימין של המצלמה,
+    // כדי שההסטה תישאר זהה על המסך גם כשהמצלמה מקיפה 360°.
+    const transitionProgress = Math.min(1.0, currentScroll / 0.26);
+    const easeFactor = (Math.cos(transitionProgress * Math.PI) + 1.0) * 0.5;
+    const portrait = camera.aspect < 0.9;
+    // בפורטרט הטקסט תופס את כל הרוחב: לא מסיטים הצידה, אלא מרימים את הפסל מעליו
+    const shift = (portrait ? 0.1 : 0.42 + 0.68 * easeFactor) * (radius / 4.4);
+    const lookY = portrait ? -1.15 : -0.15;
+
+    const targetPos = new THREE.Vector3(radius * Math.sin(phi), y, radius * Math.cos(phi));
+    // בפריים הראשון מתמקמים ישר על המסלול, אחרת המצלמה "טסה דרך" הפסל כשהדפדפן משחזר גלילה
+    if (firstFrame) { camera.position.copy(targetPos); firstFrame = false; }
+    else camera.position.lerp(targetPos, 0.025);
+    camera.lookAt(new THREE.Vector3(Math.cos(phi) * shift, lookY, -Math.sin(phi) * shift));
+
+    shaderUniforms.uTime.value = clock.getElapsedTime();
+    shaderUniforms.uMouse.value.set(mouseX, -mouseY);
+    shaderUniforms.uScroll.value = currentScroll;
+
+    renderer.render(scene, camera);
+  }
+
+  updateSlides(currentScroll);
+  updateGridDots(currentScroll);
+}
+
+/* ---------------- bootstrap ---------------- */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+splitTitlesIntoChars();
+try {
+  initScene();
+  onWindowResize();
+} catch (err) {
+  console.error('WebGL unavailable — overlay still runs', err);
+  document.body.classList.add('no-webgl');
+}
+setupNavigation();
+animate();
+setTimeout(() => updateSlides(0), 120);
+</script>
+</body>
+</html>
