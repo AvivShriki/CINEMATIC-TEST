@@ -391,6 +391,7 @@ let scene, camera, renderer, monument, modelPivot;
 const clock = new THREE.Clock();
 let currentScroll = 0;
 let firstFrame = true;
+let monumentWidth = 2.5, monumentHeight = 2.3;
 
 let mouseX = 0, mouseY = 0, targetMouseX = 0, targetMouseY = 0;
 let cursorX = window.innerWidth / 2, cursorY = window.innerHeight / 2;
@@ -577,9 +578,15 @@ function buildMonument() {
   monument.scale.setScalar(2.3 / (maxDim > 0.0001 ? maxDim : 1));
   monument.updateMatrixWorld(true);
 
-  const center = new THREE.Box3().setFromObject(monument).getCenter(new THREE.Vector3());
-  monument.position.sub(center);
+  const finalBox = new THREE.Box3().setFromObject(monument);
+  monument.position.sub(finalBox.getCenter(new THREE.Vector3()));
   modelPivot.position.y = -0.05;
+
+  // הרוחב הנראה משתנה תוך כדי ההקפה בין ציר x לציר z — לוקחים את הגדול, בתוספת
+  // מרווח לפינות האלכסוניות, וזה מה שקובע אחר כך את מרחק המצלמה.
+  const size = finalBox.getSize(new THREE.Vector3());
+  monumentWidth = Math.max(size.x, size.z) * 1.15;
+  monumentHeight = size.y;
 }
 
 /* ---------------- sparks ---------------- */
@@ -813,22 +820,20 @@ function animate() {
   if (renderer) {
     const phi = currentScroll * Math.PI * 2.0;
     const y = 0.35 + Math.sin(currentScroll * Math.PI) * 0.8;
-    // במסך צר (פורטרט) שדה הראייה האופקי קטן, ולכן מתרחקים כדי שהפסל ייכנס בכלל
-    const portraitPull = Math.min(2.2, Math.max(1, 0.72 / camera.aspect));
-    // מסך לפטופ נמוך: אותו פסל תופס אחוז גדול יותר מהגובה, אז מתרחקים מעט
-    const shortPull = Math.max(1, Math.min(1.2, 880 / sizes.height));
-    const radius = (4.4 + Math.sin(currentScroll * Math.PI) * 0.9) * portraitPull * shortPull;
-
-    // RTL: הטקסט יושב בימין, ולכן הפסל נדחף שמאלה — לאורך ציר הימין של המצלמה,
-    // כדי שההסטה תישאר זהה על המסך גם כשהמצלמה מקיפה 360°.
-    const transitionProgress = Math.min(1.0, currentScroll / 0.26);
-    const easeFactor = (Math.cos(transitionProgress * Math.PI) + 1.0) * 0.5;
     const portrait = camera.aspect < 0.9;
-    // ההסטה נמדדת כחלק מחצי רוחב השדה הנראה, ולא ביחידות עולם — כך הפסל נשאר
-    // באותו שליש שמאלי בכל רזולוציה, ולא עולה על הטקסט שיושב מימין.
-    const halfWidth = radius * Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
-    // בפורטרט הטקסט תופס את כל הרוחב: לא מסיטים הצידה, אלא מרימים את הפסל מעליו
-    const shift = halfWidth * (portrait ? 0.06 : 0.46 + 0.12 * easeFactor);
+    const tanHalfFov = Math.tan(camera.fov * Math.PI / 360);
+
+    // המרחק נגזר מהגודל שהפסל אמור לתפוס על המסך, ולא מקבוע ביחידות עולם.
+    // כך גם הגודל וגם ההסטה שמאלה נשארים זהים בכל יחס מסך, ולא נחתכים בקצה.
+    const widthFrac = portrait ? 0.74 : 0.34 - 0.05 * Math.sin(currentScroll * Math.PI);
+    let radius = monumentWidth / (2 * widthFrac * tanHalfFov * camera.aspect);
+    radius = Math.max(radius, monumentHeight / (1.55 * tanHalfFov)); // שלא ייחתך בגובה
+    const halfWidth = radius * tanHalfFov * camera.aspect;
+
+    // RTL: הטקסט יושב בימין, ולכן הפסל מוסט שמאלה לאורך ציר הימין של המצלמה —
+    // 0.46 מחצי הרוחב משאיר אותו שלם בתוך המסגרת ועדיין מפנה את חצי המסך הימני.
+    // בפורטרט הטקסט תופס את כל הרוחב, ולכן מרימים אותו מעליו במקום להסיט.
+    const shift = halfWidth * (portrait ? 0.04 : 0.46);
     const lookY = portrait ? -1.15 : -0.15;
 
     const targetPos = new THREE.Vector3(radius * Math.sin(phi), y, radius * Math.cos(phi));
