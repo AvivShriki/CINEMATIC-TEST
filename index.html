@@ -208,13 +208,11 @@ a.contact-item:hover .v{color:var(--gold-bright);}
 .sig img{height:92px;width:auto;opacity:.95;}
 .sig .slogan{font-size:13px;font-weight:300;letter-spacing:3px;color:var(--gold);}
 
-/* ---------- grid overlay ---------- */
-.grid-horizontal-line{position:fixed;top:70px;left:0;right:0;width:100%;height:1px;background:rgba(234,233,228,.1);z-index:5;pointer-events:none;}
-.grid-lines{position:fixed;top:0;left:40px;right:40px;width:calc(100% - 80px);height:100vh;display:flex;justify-content:space-between;z-index:5;pointer-events:none;}
-.grid-line{position:relative;width:1px;height:100%;background:rgba(234,233,228,.1);}
-.grid-line:nth-child(3){margin-top:70px;height:calc(100vh - 70px);}
-.grid-dot{position:absolute;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:rgba(157,147,121,.45);box-shadow:0 0 6px rgba(157,147,121,.3);}
-.story-dashes{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:12px;}
+/* ---------- scroll progress ---------- */
+.story-dashes{
+  position:fixed;top:50%;left:40px;transform:translateY(-50%);
+  z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:12px;
+}
 .story-dash{width:2px;height:38px;background:rgba(234,233,228,.14);border-radius:2px;overflow:hidden;}
 .story-dash-fill{width:100%;height:0%;background:var(--gold-bright);border-radius:2px;}
 
@@ -231,8 +229,7 @@ a.contact-item:hover .v{color:var(--gold-bright);}
 /* ---------- responsive ---------- */
 @media (max-width:1100px){
   .cinematic-container{padding:0 28px 28px 28px;}
-  .grid-lines{left:20px;right:20px;width:calc(100% - 40px);}
-  .grid-line:nth-child(2),.grid-line:nth-child(4){display:none;}
+  .story-dashes{left:20px;}
   .slide{bottom:9%;}
   #slide-1 .slide-title{margin-right:28px;}
   #slide-1 .col-1{margin-right:28px;width:calc(50vw - 44px);max-width:calc(50vw - 44px);}
@@ -368,23 +365,12 @@ a.contact-item:hover .v{color:var(--gold-bright);}
 
 </div>
 
-<div class="grid-horizontal-line"></div>
-<div class="grid-lines">
-  <div class="grid-line"><div class="grid-dot top"></div><div class="grid-dot bottom"></div></div>
-  <div class="grid-line"><div class="grid-dot top"></div><div class="grid-dot bottom"></div></div>
-  <div class="grid-line"><div class="grid-dot top"></div><div class="grid-dot bottom"></div></div>
-  <div class="grid-line"><div class="grid-dot top"></div><div class="grid-dot bottom"></div></div>
-  <div class="grid-line story-progress-container">
-    <div class="grid-dot top"></div>
-    <div class="grid-dot bottom"></div>
-    <div class="story-dashes">
-      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-1"></div></div>
-      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-2"></div></div>
-      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-3"></div></div>
-      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-4"></div></div>
-      <div class="story-dash"><div class="story-dash-fill" id="dash-fill-5"></div></div>
-    </div>
-  </div>
+<div class="story-dashes">
+  <div class="story-dash"><div class="story-dash-fill" id="dash-fill-1"></div></div>
+  <div class="story-dash"><div class="story-dash-fill" id="dash-fill-2"></div></div>
+  <div class="story-dash"><div class="story-dash-fill" id="dash-fill-3"></div></div>
+  <div class="story-dash"><div class="story-dash-fill" id="dash-fill-4"></div></div>
+  <div class="story-dash"><div class="story-dash-fill" id="dash-fill-5"></div></div>
 </div>
 
 <div class="scroll-hint" id="scroll-hint"><span>גלול</span><span class="bar"></span></div>
@@ -749,17 +735,6 @@ function updateSlides(scroll) {
   if (hint) hint.classList.toggle('hidden', scroll > 0.015);
 }
 
-function updateGridDots(scroll) {
-  document.querySelectorAll('.grid-dot').forEach((dot, i) => {
-    const startY = (i * 17) % 80 + 10;
-    let speed = 90 + (i * 55) % 180;
-    if (i % 2 === 0) speed = -speed;
-    let y = startY + scroll * speed;
-    y = ((y % 100) + 100) % 100;
-    dot.style.top = `${y}%`;
-  });
-}
-
 function setupNavigation() {
   const go = (index) => {
     const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -865,7 +840,6 @@ function animate() {
   }
 
   updateSlides(currentScroll);
-  updateGridDots(currentScroll);
 }
 
 /* ---------------- bootstrap ---------------- */
