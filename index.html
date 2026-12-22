@@ -815,15 +815,20 @@ function animate() {
     const y = 0.35 + Math.sin(currentScroll * Math.PI) * 0.8;
     // במסך צר (פורטרט) שדה הראייה האופקי קטן, ולכן מתרחקים כדי שהפסל ייכנס בכלל
     const portraitPull = Math.min(2.2, Math.max(1, 0.72 / camera.aspect));
-    const radius = (4.4 + Math.sin(currentScroll * Math.PI) * 0.9) * portraitPull;
+    // מסך לפטופ נמוך: אותו פסל תופס אחוז גדול יותר מהגובה, אז מתרחקים מעט
+    const shortPull = Math.max(1, Math.min(1.2, 880 / sizes.height));
+    const radius = (4.4 + Math.sin(currentScroll * Math.PI) * 0.9) * portraitPull * shortPull;
 
     // RTL: הטקסט יושב בימין, ולכן הפסל נדחף שמאלה — לאורך ציר הימין של המצלמה,
     // כדי שההסטה תישאר זהה על המסך גם כשהמצלמה מקיפה 360°.
     const transitionProgress = Math.min(1.0, currentScroll / 0.26);
     const easeFactor = (Math.cos(transitionProgress * Math.PI) + 1.0) * 0.5;
     const portrait = camera.aspect < 0.9;
+    // ההסטה נמדדת כחלק מחצי רוחב השדה הנראה, ולא ביחידות עולם — כך הפסל נשאר
+    // באותו שליש שמאלי בכל רזולוציה, ולא עולה על הטקסט שיושב מימין.
+    const halfWidth = radius * Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
     // בפורטרט הטקסט תופס את כל הרוחב: לא מסיטים הצידה, אלא מרימים את הפסל מעליו
-    const shift = (portrait ? 0.1 : 0.42 + 0.68 * easeFactor) * (radius / 4.4);
+    const shift = halfWidth * (portrait ? 0.06 : 0.46 + 0.12 * easeFactor);
     const lookY = portrait ? -1.15 : -0.15;
 
     const targetPos = new THREE.Vector3(radius * Math.sin(phi), y, radius * Math.cos(phi));
